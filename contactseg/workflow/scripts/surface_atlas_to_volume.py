@@ -54,6 +54,40 @@ def label_to_volume(
 
     subprocess.run(command, check=True)
 
+# the name annot_to_label_gii gives the key that collects unlabelled vertices
+UNLABELLED_NAME = "???"
+
+
+# freesurfer annotations name their unassigned entry "unknown", at key 0;
+# that is no region either, while a real parcel at key 0 (Yale) is one
+NOT_REGIONS = {UNLABELLED_NAME, "unknown"}
+
+
+def is_region(name):
+    """Whether a label-table name stands for a real region."""
+    return str(name).strip().lower() not in NOT_REGIONS
+
+def named_keys(label_gii):
+    """The keys each hemisphere's label table names as a region.
+
+    Only these may survive the merge: a voxel holding any other value has no
+    row in the lookup table and shows up as an invalid segment. Deciding by
+    what the table names, rather than by what the unlabelled key is called,
+    keeps this independent of workbench, whose -label-resample moves the
+    "???" name to key 0 when that key is free and drops the original entry,
+    while the vertices keep the old value.
+    """
+    keys = []
+    for label_file in label_gii:
+        keys.append(
+            {
+                int(entry.key)
+                for entry in nib.load(label_file).labeltable.labels
+                if is_region(entry.label)
+            }
+        )
+
+    return keys
 
 def detect_background(data):
     """Return the label value that means "no parcel here" in ``data``.
@@ -74,7 +108,7 @@ def detect_background(data):
     return int(values[np.argmax(counts)])
 
 
-def merge_hemispheres(hemi_niis, key_offsets, output_nii):
+def merge_hemispheres(hemi_niis, key_offsets, output_nii, named=None):
     """Combine per-hemisphere label volumes into one segmentation.
 
     Surface parcellations usually number their parcels per hemisphere, so both
@@ -90,15 +124,26 @@ def merge_hemispheres(hemi_niis, key_offsets, output_nii):
     Returns the background value found in each hemisphere, so the lookup table
     can leave those keys out of the region list.
     """
+    if named is None:
+        named = [None] * len(hemi_niis)
     merged = None
     affine = None
     backgrounds = []
-    for hemi_nii, offset in zip(hemi_niis, key_offsets):
+    for hemi_nii, offset,regions in zip(hemi_niis, key_offsets, named):
         img = nib.load(hemi_nii)
         data = np.rint(np.asarray(img.dataobj)).astype(np.int32)
         background = detect_background(data)
         backgrounds.append(background)
-        keep = (data != background) & (data != 0)
+        # Keep a voxel only if it holds a key the label table names, and is
+        # not the value workbench filled the untouched grid with (found from
+        # the corners). Every surviving voxel then has a row in the lookup
+        # table, so no unnamed segment can appear, and a real parcel at key 0
+        # (Yale's L_TP1_A) survives whenever the fill is something else.
+        keep = data != background
+        if regions is not None:
+            keep &= np.isin(data, list(regions))
+        else:
+            keep &= data != 0
         data = np.where(keep, data + offset, 0)
         if merged is None:
             merged, affine = data, img.affine
@@ -135,7 +180,7 @@ def write_lookup_table(label_gii, key_offsets, hemis, output_tsv, backgrounds=No
     ):
         table = nib.load(label_file).labeltable
         for entry in table.labels:
-            if int(entry.key) in (0, background):
+            if int(entry.key) == background or not is_region(entry.label):            
                 continue
             rows.append(
                 {
@@ -221,7 +266,9 @@ def surface_atlas_to_volume(
                 )
             )
 
-        backgrounds = merge_hemispheres(hemi_niis, key_offsets, output_nii)
+        backgrounds = merge_hemispheres(
+            hemi_niis, key_offsets, output_nii, named=named_keys(label_gii)
+        )
 
     write_lookup_table(label_gii, key_offsets, hemis, output_tsv, backgrounds)
 
