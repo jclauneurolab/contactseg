@@ -243,10 +243,11 @@ the workflow thinks it is.
 ## Outputs
 
 ```
-sub-<label>/ses-post/ieeg/
+sub-<label>/ses-post/atlasreg/
   sub-<label>_..._space-T1w_desc-atlas_electrodes.tsv   merged table
   sub-<label>_..._space-T1w_desc-tissue_labels.tsv
-  sub-<label>_..._space-<template>_desc-contactseg_coords.fcsv
+sub-<label>/slicer_fcsv/
+  sub-<label>_..._space-<template>_contactseg.fcsv
 sub-<label>/ses-pre/atlasreg/
   sub-<label>_..._from-T1w_to-<template>_mode-image_desc-{affine,warp}_xfm.{mat,nii.gz}
   sub-<label>_..._space-T1w_atlas-<atlas>_dseg.nii.gz
@@ -261,13 +262,15 @@ The per-atlas label tables sit in `ses-pre/atlasreg` beside the segmentation
 they were read out of, next to its lookup and colour tables. Each is written
 twice: a tsv for anything that reads it, and an xlsx — same columns, header
 frozen — for opening in Excel without the import dialog turning contact names
-into dates. The merged table stays in `ses-post/ieeg`, with the contacts.
+into dates. The merged and tissue tables are in ses-post/atlasreg and the 
+template fcsv is in slicer_fcsv.
 
 Per-contact columns in the merged table, prefixed by atlas name:
 `structure`, `tissue`, `top_structure`, `probability`, `entropy`,
 `confidence`, `second_structure`, `p_second`, `p_GM`, `p_WM`, `p_CSF`,
 `n_structures`, `dist_to_boundary_mm`, `nearest_structure`,
-`nearest_dist_mm`.
+`nearest_dist_mm`. `p_GM`, `p_WM`, `p_CSF`only appear for atlases 
+that tell tissues apart.
 
 Hemisphere agreement — whether the L/R prefix of a contact name matches the
 hemisphere of the structure it landed in — is reported in the concordance line

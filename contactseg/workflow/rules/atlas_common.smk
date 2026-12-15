@@ -276,18 +276,32 @@ def get_native_coords():
 
 
 def get_template_coords():
-    """Contact coordinates warped into template space."""
+    """Contact coordinates warped into template space.
+
+    Kept with the other Slicer markups (``slicer_fcsv``), named like the
+    native ones: ``..._space-<template>_contactseg.fcsv``.
+    """
     return bids(
         root=config["output_dir"],
-        datatype="ieeg",
-        session="post",
+        datatype="slicer_fcsv",
         space=config["template"],
-        desc="contactseg",
-        suffix="coords",
-        extension=".fcsv",
+        suffix="contactseg.fcsv",
         **inputs["post_ct"].wildcards,
     )
 
+
+def get_atlas_electrodes():
+    """The merged per-contact table, every atlas plus tissue, in atlasreg."""
+    return bids(
+        root=config["output_dir"],
+        datatype="atlasreg",
+        session="post",
+        space="T1w",
+        desc="atlas",
+        suffix="electrodes",
+        extension=".tsv",
+        **inputs["post_ct"].wildcards,
+    )
 
 # ---- atlas files -----------------------------------------------------------
 
@@ -326,8 +340,9 @@ def get_atlas_labels(extension=".tsv"):
     These live in ``ses-pre/atlasreg`` beside the segmentation they were read
     out of, rather than with the contacts: the atlas, its lookup table and its
     colour tables are all there, and the labels are that segmentation sampled
-    at the contact positions. The merged electrodes table stays in
-    ``ses-post/ieeg``, where the contacts themselves are.
+    at the contact positions. The merged electrodes table and the tissue
+    table go to ``ses-post/atlasreg``: they come from the post-implant
+    contacts, so they keep that session.
     """
     return bids(
         root=config["output_dir"],
@@ -577,18 +592,8 @@ def get_tissue_probseg():
 
 def get_atlas_labels_output():
     """Final targets added to rule all when --atlas_labels is set."""
-    final = inputs["post_ct"].expand(
-        bids(
-            root=config["output_dir"],
-            datatype="ieeg",
-            session="post",
-            space="T1w",
-            desc="atlas",
-            suffix="electrodes",
-            extension=".tsv",
-            **inputs["post_ct"].wildcards,
-        )
-    )
+    final = inputs["post_ct"].expand(get_atlas_electrodes())
+    
     final.extend(
         inputs["post_ct"].expand(
             get_atlas_labels(extension=".xlsx"),

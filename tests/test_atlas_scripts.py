@@ -952,9 +952,9 @@ def test_a_surface_atlas_reports_cortical_grey_not_unknown_tissue(tmp_path, coor
     inside = labels[labels["structure"] != "Unknown"]
     assert len(inside)
     assert set(inside["tissue"]) == {"GM"}
-    # a cortex-only atlas has no white matter to put probability on
-    assert inside["p_GM"].notna().all()
-    assert labels["p_WM"].isna().all()
+    # a cortex-only atlas tells no tissues apart, so it carries no tissue
+    # fractions; the tissue table from the probability maps does that
+    assert not {"p_GM", "p_WM", "p_CSF"} & set(labels.columns)
 
 
 def test_an_atlas_that_declares_no_tissue_says_so(tmp_path, coords):

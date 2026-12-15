@@ -262,13 +262,16 @@ def tissue_class(index, freesurfer_lut, tissues=None):
 
     return "Other"
 
+L_PREFIXES = ("left-", "ctx-lh", "wm-lh", "l_", "lh_", "lh.")
+R_PREFIXES = ("right-", "ctx-rh", "wm-rh", "r_", "rh_", "rh.")
+
 
 def hemi_of(name):
     """Hemisphere implied by a structure name, or '?' if it has none."""
     lowered = name.lower()
-    if lowered.startswith(("left-", "ctx-lh", "wm-lh")) or "(left)" in lowered:
+    if lowered.startswith(L_PREFIXES) or "(left)" in lowered:
         return "L"
-    if lowered.startswith(("right-", "ctx-rh", "wm-rh")) or "(right)" in lowered:
+    if lowered.startswith(R_PREFIXES) or "(right)" in lowered:
         return "R"
 
     return "?"
@@ -509,6 +512,15 @@ def lookup_atlas_labels(
         )
 
     labels = pd.DataFrame(rows)
+
+    # A tissue fraction only means something for an atlas that tells tissues
+    # apart. A surface atlas painted into the ribbon calls every parcel GM, so
+    # its p_GM is just the share of the neighbourhood on the ribbon, and its
+    # p_WM and p_CSF are always empty; an atlas that declares no tissue has all
+    # three empty. Leave them out there: the tissue estimate for a contact is
+    # the separate tissue table, from the probability maps.
+    if len(classes) < 2:
+        labels = labels.drop(columns=["p_GM", "p_WM", "p_CSF"])
 
     # write the results first: a diagnostic must not be able to lose them
     labels.to_csv(output_tsv, sep="\t", index=False, float_format="%.3f")

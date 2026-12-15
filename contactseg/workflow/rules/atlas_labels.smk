@@ -64,7 +64,7 @@ if config["atlas_source"] != "freesurfer":
         output:
             tissue=bids(
                 root=config["output_dir"],
-                datatype="ieeg",
+                datatype="atlasreg",
                 session="post",
                 space="T1w",
                 desc="tissue",
@@ -97,16 +97,7 @@ rule gen_atlas_electrodes:
             else []
         ),
     output:
-        electrodes_tsv=bids(
-            root=config["output_dir"],
-            datatype="ieeg",
-            session="post",
-            space="T1w",
-            desc="atlas",
-            suffix="electrodes",
-            extension=".tsv",
-            **inputs["post_ct"].wildcards,
-        ),
+        electrodes_tsv=get_atlas_electrodes(),
     group:
         "subj"
     conda:
