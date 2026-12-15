@@ -193,7 +193,7 @@ parse_args:
     action: 'store_true'
   --surface_mapping:
     help: >
-      How hard to work when painting a surface atlas into the volume, which is
+      computational restraints for painting a surface atlas into the volume,
       the slowest step of a labelling run. slow maps one hemisphere at a time
       at workbench's own voxel subdivision. parallel maps both at once, which
       is the same result on two cores. fast also drops the subdivision to 1,
@@ -203,7 +203,7 @@ parse_args:
       - slow
       - parallel
       - fast
-    default: slow
+    default: fast
 
 
 containers: {}
@@ -265,11 +265,11 @@ atlases:
   Yale:
     space: fsaverage
     type: surface
-    label: "YBA_696_{hemi_up}_fsaverage.annot"
+    label: "{hemi_fs}.YBA696.annot"
     # both hemispheres number their parcels from the same range, so the right
     # is shifted clear of the left before they are merged into one volume
     key_offset:
-      L: 0
+      L: 1
       R: 1000
   DKTatlas:
     space: native
