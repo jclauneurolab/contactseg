@@ -1,14 +1,6 @@
 rule n4biascorr:
     input:
-        t1w=bids(
-            root=config["bids_dir"],
-            suffix="T1w",
-            session="pre",
-            run="02",
-            datatype="anat",
-            extension=".nii.gz",
-            **inputs["pre_t1w"].wildcards,
-        ),
+        t1w=inputs["pre_t1w"].path,
     output:
         corrected_t1w=bids(
             root=config["output_dir"],
@@ -27,15 +19,7 @@ rule n4biascorr:
 
 rule get_registration_matrix:
     input:
-        post_ct=bids(
-            root=config["bids_dir"],
-            suffix="ct",
-            datatype="ct",
-            session="post",
-            acq="Electrode",
-            extension=".nii.gz",
-            **inputs["post_ct"].wildcards,
-        ),
+        post_ct=inputs["post_ct"].path,
         fixed_t1w=bids(
             root=config["output_dir"],
             suffix="T1w",
@@ -68,10 +52,10 @@ rule get_registration_matrix:
             suffix="ct.nii.gz",
             **inputs["post_ct"].wildcards,
         ),
-    params:
-        non_interpolated=config["non_interpolated"],
     conda:
         "../envs/image_processing.yaml"
+    params:
+        non_interpolated=config["non_interpolated"],
     script:
         "../scripts/registration.py"
 
@@ -80,15 +64,7 @@ if config["manual_reg_matrix"]:
 
     rule register_ct:
         input:
-            in_im=bids(
-                root=config["bids_dir"],
-                suffix="ct",
-                datatype="ct",
-                session="post",
-                acq="Electrode",
-                extension=".nii.gz",
-                **inputs["post_ct"].wildcards,
-            ),
+            in_im=inputs["post_ct"].path,
             ref_im=bids(
                 root=config["output_dir"],
                 suffix="T1w",
@@ -109,9 +85,9 @@ if config["manual_reg_matrix"]:
                 suffix="ct.nii.gz",
                 **inputs["post_ct"].wildcards,
             ),
-        params:
-            non_interpolated=config["non_interpolated"],
         conda:
             "../envs/image_processing.yaml"
+        params:
+            non_interpolated=config["non_interpolated"],
         script:
             "../scripts/apply_registration.py"
