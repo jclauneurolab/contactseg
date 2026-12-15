@@ -303,6 +303,7 @@ def get_atlas_electrodes():
         **inputs["post_ct"].wildcards,
     )
 
+
 # ---- atlas files -----------------------------------------------------------
 
 
@@ -593,7 +594,7 @@ def get_tissue_probseg():
 def get_atlas_labels_output():
     """Final targets added to rule all when --atlas_labels is set."""
     final = inputs["post_ct"].expand(get_atlas_electrodes())
-    
+
     final.extend(
         inputs["post_ct"].expand(
             get_atlas_labels(extension=".xlsx"),

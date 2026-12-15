@@ -262,6 +262,7 @@ def tissue_class(index, freesurfer_lut, tissues=None):
 
     return "Other"
 
+
 L_PREFIXES = ("left-", "ctx-lh", "wm-lh", "l_", "lh_", "lh.")
 R_PREFIXES = ("right-", "ctx-rh", "wm-rh", "r_", "rh_", "rh.")
 

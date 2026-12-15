@@ -10,6 +10,7 @@ import numpy as np
 # name given to the key that collects every unlabelled vertex
 UNLABELLED_NAME = "???"
 
+
 def annot_to_label_gii(annot, output_gii, structure):
     """
     Function that writes a freesurfer annotation as a GIFTI label file.

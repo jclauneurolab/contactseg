@@ -54,6 +54,7 @@ def label_to_volume(
 
     subprocess.run(command, check=True)
 
+
 # the name annot_to_label_gii gives the key that collects unlabelled vertices
 UNLABELLED_NAME = "???"
 
@@ -66,6 +67,7 @@ NOT_REGIONS = {UNLABELLED_NAME, "unknown"}
 def is_region(name):
     """Whether a label-table name stands for a real region."""
     return str(name).strip().lower() not in NOT_REGIONS
+
 
 def named_keys(label_gii):
     """The keys each hemisphere's label table names as a region.
@@ -88,6 +90,7 @@ def named_keys(label_gii):
         )
 
     return keys
+
 
 def detect_background(data):
     """Return the label value that means "no parcel here" in ``data``.
@@ -129,7 +132,7 @@ def merge_hemispheres(hemi_niis, key_offsets, output_nii, named=None):
     merged = None
     affine = None
     backgrounds = []
-    for hemi_nii, offset,regions in zip(hemi_niis, key_offsets, named):
+    for hemi_nii, offset, regions in zip(hemi_niis, key_offsets, named):
         img = nib.load(hemi_nii)
         data = np.rint(np.asarray(img.dataobj)).astype(np.int32)
         background = detect_background(data)
@@ -180,7 +183,7 @@ def write_lookup_table(label_gii, key_offsets, hemis, output_tsv, backgrounds=No
     ):
         table = nib.load(label_file).labeltable
         for entry in table.labels:
-            if int(entry.key) == background or not is_region(entry.label):            
+            if int(entry.key) == background or not is_region(entry.label):
                 continue
             rows.append(
                 {
