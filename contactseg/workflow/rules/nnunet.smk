@@ -34,15 +34,7 @@ rule download_model:
 
 rule model_inference:
     input:
-        in_img=bids(
-            root=config["bids_dir"],
-            suffix="ct",
-            datatype="ct",
-            session="post",
-            acq="Electrode",
-            extension=".nii.gz",
-            **inputs["post_ct"].wildcards,
-        ),
+        in_img=inputs["post_ct"].path,
         nnUNet_model=get_model(),
     params:
         device="cuda" if config["use_gpu"] else "cpu",
@@ -86,5 +78,5 @@ rule model_inference:
         "export nnUNet_raw={params.in_folder} && "
         "pwd && "
         "nnUNetv2_predict -device {params.device} -d Dataset011_seeg_contacts -i {params.in_folder} -o {params.out_folder} -f 0 -tr nnUNetTrainer_250epochs --disable_tta -c 3d_fullres -p nnUNetPlans &> {log} && "
-        "echo 'nnUNet prediction complete' &> {log} && "
+        "echo 'nnUNet prediction complete' >> {log} && "
         "cp {params.temp_lbl} {output.contact_seg}"
